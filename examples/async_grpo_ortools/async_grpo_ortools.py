@@ -27,7 +27,8 @@ Same task as `examples/grpo_ortools`: the model gets a problem, a Python sandbox
 (level 1) or a `solve(instance)` algorithm (level 2) through a tool call. Only a submission is rewarded, so the run also
 teaches the model to call tools. See [LLMs Can Design Near-Optimal OR Algorithms](https://huggingface.co/papers/2608.27296).
 
-The adapter is synced to vLLM as a directory, so the server and the trainer can share one GPU. Start the environment
+The adapter is synced to vLLM as a directory, so the server and the trainer can share one GPU. Each rollout holds an
+environment session, so `MAX_CONCURRENT_ENVS` must be at least `--max-concurrent-rollouts`. Start the environment
 server, the vLLM server and the trainer:
 
 ```bash
@@ -163,6 +164,7 @@ def parse_args():
     parser.add_argument("--max-completion-length", type=int, default=2048)
     parser.add_argument("--learning-rate", type=float, default=1e-5)
     parser.add_argument("--max-steps", type=int, default=50)
+    parser.add_argument("--max-concurrent-rollouts", type=int, default=64)
     parser.add_argument("--save-steps", type=int, default=10)
     parser.add_argument("--output-dir", default="async_grpo_ortools")
     parser.add_argument("--report-to", default="none")
@@ -195,6 +197,7 @@ def main():
         max_completion_length=args.max_completion_length,
         max_tool_calling_iterations=args.max_tool_calls + 1,
         max_steps=args.max_steps,
+        max_concurrent_rollouts=args.max_concurrent_rollouts,
         save_steps=args.save_steps,
         logging_steps=1,
         log_completions=True,
