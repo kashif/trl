@@ -15,7 +15,7 @@
 # /// script
 # dependencies = [
 #     "trl[vllm]",
-#     "openenv-ortools-env @ git+https://github.com/huggingface/OpenEnv.git#subdirectory=envs/ortools_env",
+#     "openenv-ortools-env @ git+https://github.com/openenv/OpenEnv.git#subdirectory=envs/ortools_env",
 # ]
 # ///
 
@@ -27,16 +27,16 @@ submits a solution (level 1) or a `solve(instance)` algorithm (level 2). The rew
 divided by the model's, so 1.0 matches the reference and above 1.0 beats it. See
 [LLMs Can Design Near-Optimal OR Algorithms](https://huggingface.co/papers/2608.27296) for the setup.
 
-Start the environment server (from an OpenEnv checkout):
+Start the environment server:
 
 ```sh
-MAX_CONCURRENT_ENVS=64 PYTHONPATH=src:envs uvicorn ortools_env.server.app:app --port 8001
+MAX_CONCURRENT_ENVS=64 uvicorn ortools_env.server.app:app --port 8001
 ```
 
 Optionally precompute references with a long time limit (otherwise they are computed at submission time):
 
 ```sh
-PYTHONPATH=src:envs python -m ortools_env.build_dataset --problem tardiness --sizes n40 n100 --num-rows 512 \
+python -m ortools_env.build_dataset --problem tardiness --sizes n40 n100 --num-rows 512 \
     --reference-time-limit 30 --out tardiness_l1.jsonl
 ```
 
@@ -85,10 +85,6 @@ def parse_args():
     return parser.parse_args()
 
 
-def reward_func(environments, **kwargs):
-    return [env.reward for env in environments]
-
-
 def main():
     args = parse_args()
 
@@ -121,6 +117,9 @@ def main():
             # Columns that are absent from a row come back as None; let the environment use its defaults.
             result = self.client.reset(**{k: v for k, v in kwargs.items() if v is not None})
             return result.observation.metadata["prompt"]
+
+        def get_reward(self) -> float:
+            return self.reward
 
         def _submit(self, tool_name: str, **arguments) -> str:
             result = self.client.step(CallToolAction(tool_name=tool_name, arguments=arguments))
@@ -202,7 +201,6 @@ def main():
     trainer = GRPOTrainer(
         model=args.model,
         train_dataset=dataset,
-        reward_funcs=reward_func,
         peft_config=peft_config,
         args=GRPOConfig(
             output_dir=args.output_dir,
@@ -218,7 +216,6 @@ def main():
             max_steps=args.max_steps,
             use_vllm=args.use_vllm,
             vllm_mode="colocate",
-            gradient_checkpointing=True,
             bf16=True,
             logging_steps=1,
             log_completions=True,
@@ -228,6 +225,8 @@ def main():
         environment_factory=ORToolsToolEnv,
     )
     trainer.train()
+
+    trainer.end()
 
 
 if __name__ == "__main__":

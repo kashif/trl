@@ -16,7 +16,7 @@
 # dependencies = [
 #     "trl[vllm]",
 #     "peft",
-#     "openenv-ortools-env @ git+https://github.com/huggingface/OpenEnv.git#subdirectory=envs/ortools_env",
+#     "openenv-ortools-env @ git+https://github.com/openenv/OpenEnv.git#subdirectory=envs/ortools_env",
 # ]
 # ///
 
@@ -28,19 +28,20 @@ Same task as `examples/grpo_ortools`: the model gets a problem, a Python sandbox
 teaches the model to call tools. See [LLMs Can Design Near-Optimal OR Algorithms](https://huggingface.co/papers/2608.27296).
 
 The adapter is synced to vLLM as a directory, so the server and the trainer can share one GPU. Start the environment
-server (from an OpenEnv checkout), the vLLM server and the trainer:
+server, the vLLM server and the trainer:
 
 ```bash
-MAX_CONCURRENT_ENVS=64 PYTHONPATH=src:envs uvicorn ortools_env.server.app:app --port 8001
+MAX_CONCURRENT_ENVS=64 uvicorn ortools_env.server.app:app --port 8001
 
 VLLM_SERVER_DEV_MODE=1 VLLM_ALLOW_RUNTIME_LORA_UPDATING=1 \
 vllm serve Qwen/Qwen3-4B \
+    --dtype bfloat16 \
     --max-model-len 8192 \
     --gpu-memory-utilization 0.3 \
     --logprobs-mode processed_logprobs \
     --enable-lora --max-lora-rank 32 --max-loras 6
 
-PYTHONPATH=src:envs python -m ortools_env.build_dataset --problem tardiness --sizes n40 --level 2 --num-rows 64 \
+python -m ortools_env.build_dataset --problem tardiness --sizes n40 --level 2 --num-rows 64 \
     --num-eval-instances 2 --out tardiness_n40_l2.jsonl
 
 python examples/async_grpo_ortools/async_grpo_ortools.py --dataset tardiness_n40_l2.jsonl
@@ -57,7 +58,7 @@ from openenv.core.env_server.mcp_types import CallToolAction
 from ortools_env import ORToolsEnv
 from peft import LoraConfig
 
-from trl.experimental.async_grpo import AsyncGRPOConfig, AsyncGRPOTrainer
+from trl import AsyncGRPOConfig, AsyncGRPOTrainer
 
 
 # Module level, because the rollout worker pickles it into a child process.
@@ -162,9 +163,6 @@ def parse_args():
     parser.add_argument("--max-completion-length", type=int, default=2048)
     parser.add_argument("--learning-rate", type=float, default=1e-5)
     parser.add_argument("--max-steps", type=int, default=50)
-    parser.add_argument(
-        "--max-inflight-tasks", type=int, default=-1, help="Concurrent rollouts; lower it when vLLM shares the GPU."
-    )
     parser.add_argument("--save-steps", type=int, default=10)
     parser.add_argument("--output-dir", default="async_grpo_ortools")
     parser.add_argument("--report-to", default="none")
@@ -194,11 +192,9 @@ def main():
         num_generations=args.num_generations,
         per_device_train_batch_size=args.per_device_train_batch_size,
         gradient_accumulation_steps=args.gradient_accumulation_steps,
-        gradient_checkpointing=True,
         max_completion_length=args.max_completion_length,
         max_tool_calling_iterations=args.max_tool_calls + 1,
         max_steps=args.max_steps,
-        max_inflight_tasks=args.max_inflight_tasks,
         save_steps=args.save_steps,
         logging_steps=1,
         log_completions=True,
