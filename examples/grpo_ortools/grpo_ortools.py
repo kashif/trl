@@ -23,9 +23,10 @@
 """
 GRPO training on hard operations research problems with the OpenEnv OR-Tools environment.
 
-The model gets a problem (job shop, RCPSP, vehicle routing or weighted tardiness), a Python sandbox (`run_python`) and
-submits a solution (level 1) or a `solve(instance)` algorithm (level 2). The reward is the OR-Tools reference objective
-divided by the model's, so 1.0 matches the reference and above 1.0 beats it. See
+The model gets a problem (job shop, RCPSP, vehicle routing with or without time windows, weighted tardiness, rostering
+or timetabling), a Python sandbox (`run_python`) and submits a solution (level 1) or a `solve(instance)` algorithm
+(level 2). The reward is the gain over a naive baseline relative to the OR-Tools reference: 0.0 matches the baseline,
+1.0 matches the reference and -1.0 is infeasible. See
 [LLMs Can Design Near-Optimal OR Algorithms](https://huggingface.co/papers/2608.27296) for the setup.
 
 Start the environment server:
