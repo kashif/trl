@@ -15,7 +15,8 @@
 # /// script
 # dependencies = [
 #     "trl[vllm]",
-#     "openenv-ortools-env @ git+https://github.com/openenv/OpenEnv.git#subdirectory=envs/ortools_env",
+#     "openenv>=0.16.0",
+#     "openenv-ortools-env @ git+https://github.com/openenv/OpenEnv.git@v0.16.0#subdirectory=envs/ortools_env",
 # ]
 # ///
 
