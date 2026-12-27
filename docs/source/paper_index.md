@@ -766,6 +766,37 @@ training_args = AsyncGRPOConfig(
 )
 ```
 
+### Nesterov Policy Optimization
+
+**📜 Paper**: https://huggingface.co/papers/2612.41057
+
+Nesterov Policy Optimization (NPO) trains on stale and quantized rollouts without importance ratios. It regularizes the policy toward a moving anchor  \\( \phi \\), which looks ahead from a slow average  \\( m \\) of the policy's weights toward the current ones:
+
+$$
+m \leftarrow \beta m + (1 - \beta) \theta, \qquad \phi \leftarrow \alpha \theta + (1 - \alpha) m.
+$$
+
+With  \\( d(v) = \log \pi_\theta(v) - \log \pi_\phi(v) \\) and  \\( \mu \\) the sampler, the loss of a sampled token  \\( o_t \\) is
+
+$$
+\mathcal{L}_t(\theta) = - \hat{A} \left( d(o_t) - \mathbb{E}_{v \sim \mu} \left[ d(v) \right] \right) + \frac{1}{2} \operatorname{Var}_{v \sim \mu} \left[ d(v) \right].
+$$
+
+The advantage is the reward minus the group's mean, not divided by its standard deviation.
+
+TRL provides an experimental implementation, see [Experimental - Async NPO](async_npo). To reproduce the paper's setting, use this configuration, with a vLLM server started with `--max-logprobs 128`:
+
+```python
+from trl.experimental.async_npo import AsyncNPOConfig
+
+training_args = AsyncNPOConfig(
+    ...,
+    anchor_decay=0.99,  # β in the paper
+    anchor_lookahead=0.9,  # α in the paper
+    num_sampler_logprobs=128,  # tokens per position the mean and variance are taken over
+)
+```
+
 ### s3: Simple Scaling of Swarms via Cooperative Multi-agent RL
 
 **📜 Paper**: https://huggingface.co/papers/2611.08615

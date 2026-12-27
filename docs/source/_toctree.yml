@@ -103,6 +103,8 @@
     title: Experimental Overview
   - local: async_distillation_trainer # Sorted alphabetically
     title: Async Distillation
+  - local: async_npo
+    title: Async NPO
   - local: bema_for_reference_model
     title: BEMA for Reference Model
   - local: cpo_trainer

@@ -54,6 +54,7 @@ Below is an overview of TRL trainers, organized by maturity and method type.
 
 #### Online methods
 
+- [`AsyncNPOTrainer`](async_npo)
 - [`GMPOTrainer`](gmpo)
 
 </div>

@@ -47,6 +47,7 @@ _TELEMETRY_TRAINERS = {
     "SFTTrainer",
     # Experimental
     "AsyncDistillationTrainer",
+    "AsyncNPOTrainer",
     "CPOTrainer",
     "GKDTrainer",
     "GMPOTrainer",
@@ -72,6 +73,7 @@ _TELEMETRY_TRAINER_NAMES = {
     "SFT": "SFTTrainer",
     # Experimental
     "AsyncDistillation": "AsyncDistillationTrainer",
+    "AsyncNPO": "AsyncNPOTrainer",
     "CPO": "CPOTrainer",
     "GKD": "GKDTrainer",
     "GOLD": "GOLDTrainer",
