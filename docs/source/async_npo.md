@@ -45,7 +45,11 @@ averaged over the trained tokens of the optimizer step. The mean and variance ar
 
 As in [`AsyncGRPOTrainer`], a group whose rewards are all equal is dropped. The paper trains on these groups too: their advantage is zero, but they still pull the policy toward the anchor.
 
-The anchor isn't the [`BEMACallback`]: BEMA averages the displacement from the initial weights, with a decay that depends on the step, while NPO's anchor is a fixed interpolation between the current weights and their slow average.
+The anchor isn't the one of the [`BEMACallback`]. BEMA adds the displacement from the *initial* weights to a moving average, which removes its lag and can put the result ahead of the policy. NPO needs that lag: its anchor always stays between the slow average and the policy, with  \\( \theta - \phi = (1 - \alpha)(\theta - m) \\), so that the regularization pulls the policy back.
+
+In the paper's ablation,  \\( \beta = 0.999 \\) preserves the model's general capability better than  \\( \beta = 0.99 \\) at a small cost in accuracy, while training collapses with  \\( \alpha = 0.99 \\), whose anchor is too close to the policy to regularize it.
+
+The probability of the bucket that holds the rest of the vocabulary is computed as in [`AsyncGRPOTrainer`]: one minus the probability of the sampler's tokens, in float32. The official implementation sums the remaining tokens in float64, which is more precise when their probability is very small.
 
 ## Memory, PEFT and distributed training
 

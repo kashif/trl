@@ -790,12 +790,21 @@ TRL provides an experimental implementation, see [Experimental - Async NPO](asyn
 from trl.experimental.async_npo import AsyncNPOConfig
 
 training_args = AsyncNPOConfig(
-    ...,
     anchor_decay=0.99,  # β in the paper
     anchor_lookahead=0.9,  # α in the paper
     num_sampler_logprobs=128,  # tokens per position the mean and variance are taken over
+    num_generations=8,
+    per_device_train_batch_size=8,  # 16 prompts x 8 rollouts = 128 per step, here on 16 training GPUs
+    learning_rate=2e-6,  # for the 35B model; 5e-6 for the 2B model of the ablation
+    weight_decay=0.01,  # from the official implementation
+    max_completion_length=4096,  # 2048 in the ablation
+    weight_sync_steps=32,  # one policy version every 32 optimizer steps
+    max_staleness=16,  # in policy versions
+    max_steps=3200,  # 1600 for math and the ablation
 )
 ```
+
+Two parts of the setting are not reproduced: the paper rounds the weights sent to vLLM to simulate FP4 quantization, and it also trains on the groups whose rewards are all equal, which TRL drops.
 
 ### s3: Simple Scaling of Swarms via Cooperative Multi-agent RL
 
